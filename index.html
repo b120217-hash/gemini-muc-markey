@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2027 德瑞義6人行｜慕尼黑超市採購互動清單</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-light: #2d5488;
+    --accent: #d97706;
+    --accent-bg: #fef3c7;
+    --bg: #f4f6f9;
+    --card-bg: #ffffff;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --success: #059669;
+    --success-bg: #d1fae5;
+    --warn: #dc2626;
+    --warn-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    line-height: 1.5;
+    padding-bottom: 90px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: white;
+    padding: 20px 16px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+  header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  header p {
+    font-size: 0.82rem;
+    opacity: 0.9;
+    margin-top: 4px;
+  }
+  .progress-bar-wrap {
+    margin-top: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    background: #34d399;
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .progress-text {
+    font-size: 0.78rem;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* 導覽分頁 */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: white;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 106px;
+    z-index: 90;
+  }
+  .nav-tab {
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border: none;
+    background: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--accent);
+    background: #f8fafc;
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .section {
+    display: none;
+  }
+  .section.active {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 卡片樣式 */
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-amber { background: var(--accent-bg); color: #b45309; }
+  .badge-green { background: var(--success-bg); color: #065f46; }
+  .badge-red { background: var(--warn-bg); color: #991b1b; }
+
+  /* 篩選鈕 */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .filter-btn {
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: white;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--text-main);
+  }
+  .filter-btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  /* 購物清單項目 */
+  .item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-checkbox {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    accent-color: var(--success);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .item-info { flex: 1; }
+  .item-name {
+    font-weight: 700;
+    font-size: 0.96rem;
+    transition: color 0.2s;
+  }
+  .item-row.checked .item-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .item-meta {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  /* 表格 */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  th, td {
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  /* 備註區塊 */
+  .alert-box {
+    background: #fffbeb;
+    border-left: 4px solid var(--accent);
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+  }
+
+  /* 底部固定回到主選單 */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    z-index: 100;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .btn-home {
+    flex: 1;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn-reset {
+    background: #f3f4f6;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header id="top-menu">
+  <h1>🛒 慕尼黑超市採購與瑞士自炊規劃</h1>
+  <p>6位成人（4長輩＋2青年）｜供應 1/31–2/8 琉森＆因特拉肯餐食｜少牛・東方胃</p>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-fill"></div>
+  </div>
+  <div class="progress-text">
+    <span id="progress-label">已採購：0 / 0 項</span>
+    <span>進度自動儲存於本機</span>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('tab1', this)">1. 超市攻略</button>
+  <button class="nav-tab" onclick="switchTab('tab2', this)">2. 採購清單</button>
+  <button class="nav-tab" onclick="switchTab('tab3', this)">3. 保存行李</button>
+  <button class="nav-tab" onclick="switchTab('tab4', this)">4. 烹調食譜</button>
+</nav>
+
+<div class="container">
+
+  <!-- ==================== 分類 1：各家超市建議及可提供選擇食材 ==================== -->
+  <div id="tab1" class="section active">
+    <div class="alert-box">
+      <strong>📍 住宿基準點：Hampton By Hilton Munich City West</strong>（Landsberger Str. 114）<br>
+      步行 2～8 分鐘內即有多家大型超市，建議 <strong>1/28（四）</strong> 買乾貨常溫品、<strong>1/29（五）</strong> 買亞超調味與耐放蔬果、<strong>1/30（六）晚間（20:00打烊前）</strong> 最後採買冷藏肉品與乳製品。
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🛒 1. Aldi Süd / Lidl（平價德系折扣超市）</span>
+        <span class="badge badge-green">步行 3–5 分鐘｜最高CP值</span>
+      </div>
+      <p style="font-size:0.86rem; color:#4b5563; margin-bottom:8px;">
+        <strong>分店位置：</strong>Landsberger Str. 沿線（近飯店西側）
+      </p>
+      <ul style="font-size:0.86rem; padding-left:18px;">
+        <li><strong>主食與早餐：</strong>全麥吐司、歐式小餐包、燕麥片、義大利麵、長米（Basmati/Jasmin）、馬鈴薯、洋蔥、紅蘿蔔。</li>
+        <li><strong>蛋白質（無牛）：</strong>真空煙燻鮭魚片、水煮鮪魚罐頭、高蛋白希臘優格、起司片、常溫保久乳、雞蛋。</li>
+        <li><strong>常溫乾貨：</strong>堅果綜合包、果乾、橄欖油、番茄糊罐頭、玉米粒罐頭。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🏪 2. REWE / EDEKA（大型全品項超市）</span>
+        <span class="badge badge-blue">步行 4–7 分鐘｜生鮮熟食最齊</span>
+      </div>
+      <p style="font-size:0.86rem; color:#4b5563; margin-bottom:8px;">
+        <strong>分店位置：</strong>Landsberger Str. 131（REWE）及 Donnersbergerbrücke 站周邊
+      </p>
+      <ul style="font-size:0.86rem; padding-left:18px;">
+        <li><strong>冷盤與即食肉品（豬／雞）：</strong>德式水煮火腿（Kochschinken）、煙燻火雞胸肉片（Putenbrust）、烤雞腿（熟食區或冷藏真空）。</li>
+        <li><strong>真空冷藏肉品（1/30晚採買）：</strong>去骨雞腿排（Hähnchenschenkel ohne Knochen）、豬梅花肉片／豬里肌（Schweinenacken / Schweinelende）、德式白香腸或豬肉香腸（Bratwurst）。</li>
+        <li><strong>耐放蔬菜與水果：</strong>大白菜／高麗菜（Weißkohl / Chinakohl）、花椰菜、蘑菇、蘋果、柑橘、香蕉、小番茄。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🥢 3. 亞洲超市（東方行 Orient Shop / Go Asia）</span>
+        <span class="badge badge-amber">中央車站旁｜東方胃靈魂</span>
+      </div>
+      <p style="font-size:0.86rem; color:#4b5563; margin-bottom:8px;">
+        <strong>分店位置：</strong>慕尼黑中央車站（Hauptbahnhof）步行 3 分鐘（1/29 市區觀光回程順路採買）
+      </p>
+      <ul style="font-size:0.86rem; padding-left:18px;">
+        <li><strong>米麵主食：</strong>壽司米／泰國香米（2kg 裝）、快煮拉麵／關廟麵、冬粉／米粉。</li>
+        <li><strong>調味與湯底：</strong>小瓶裝醬油、香油、白胡椒粉、雞湯塊、日式咖哩塊（不辣／甜味，長輩最愛）、昆布柴魚高湯包。</li>
+        <li><strong>早餐與保溫便當配菜：</strong>肉鬆（豬肉鬆或魚鬆，注意選無牛）、海苔、榨菜／脆瓜罐頭、沖泡式味噌湯包（含海帶芽豆腐）。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>💊 4. dm-drogerie markt（德系藥妝生活超市）</span>
+        <span class="badge badge-blue">步行 5 分鐘｜保鮮袋與沖泡飲</span>
+      </div>
+      <ul style="font-size:0.86rem; padding-left:18px;">
+        <li><strong>分裝耗材：</strong>夾鏈保鮮袋（Gefrierbeutel 1L/3L，分裝食材與冰塊保冷必備）、廚房紙巾、鋁箔紙。</li>
+        <li><strong>飲品與能量補給：</strong>無糖花草茶包、薑茶包（高山保暖）、有機燕麥奶／豆漿（小瓶裝）、發泡錠。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ==================== 分類 2：預訂購買的食材種類、份量 ==================== -->
+  <div id="tab2" class="section">
+    <div class="alert-box">
+      <strong>📊 份量精算基準（6位成人）：</strong><br>
+      • <strong>8天早餐（2/1–2/8）：</strong>48 人次（冷食為主，琉森飯店無廚房僅有熱水壺，因特拉肯公寓有完整廚房）。<br>
+      • <strong>4天高山午餐（2/1 瑞吉山、2/3 鐵力士山、2/5 少女峰、2/6 First）：</strong>24 人次（早餐時製作，裝入保溫罐／保溫瓶）。<br>
+      • <strong>4天晚餐（2/4–2/7 因特拉肯公寓自炊）：</strong>24 人次（熱食＋熱湯，全程不使用牛肉）。
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterItems('all', this)">全部食材</button>
+      <button class="filter-btn" onclick="filterItems('day1', this)">1/28 買（常溫乾貨）</button>
+      <button class="filter-btn" onclick="filterItems('day2', this)">1/29 買（亞超/蔬果）</button>
+      <button class="filter-btn" onclick="filterItems('day3', this)">1/30 買（冷藏生鮮）</button>
+    </div>
+
+    <div class="card" id="shopping-list-container">
+      <!-- 由 JS 動態生成可勾選項目 -->
+    </div>
+  </div>
+
+  <!-- ==================== 分類 3：保存方式及期限 ==================== -->
+  <div id="tab3" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>❄️ 全程保鮮與跨國移動（1/31 慕尼黑→琉森）攻略</span>
+      </div>
+      <p style="font-size:0.86rem; margin-bottom:10px;">
+        1月底至2月初德瑞氣溫約 <strong>-3°C 至 5°C</strong>，火車車廂有暖氣，因此冷藏生鮮需做好隔熱保冷。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26%">食材類別</th>
+            <th style="width:34%">保存方式</th>
+            <th style="width:40%">建議食用期限與注意事項</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>真空冷藏肉品</strong><br>（雞腿排、豬肉片、香腸）</td>
+            <td>1/30 晚間購買 → 飯店小冰箱冷藏 → 1/31 裝入保冷袋＋寶特瓶結冰水跨國 → 琉森放飯店冰箱（或陽台低溫處密封）→ 2/4 進公寓冷凍/冷藏</td>
+            <td><strong>2/6 前食用完畢</strong><br>務必選購「原廠真空密封包裝（Vakuumverpackt）」，有效期限通常有 7–10 天。</td>
+          </tr>
+          <tr>
+            <td><strong>煙燻鮭魚＆冷盤火腿</strong></td>
+            <td>全程冷藏（0–4°C），開封後用夾鏈袋密封</td>
+            <td><strong>2/1–2/4 琉森期間優先吃完</strong><br>煙燻鮭魚適合前3天早餐夾吐司；火腿片可撐到 2/6。</td>
+          </tr>
+          <tr>
+            <td><strong>起司片、優格、保久乳</strong></td>
+            <td>保久乳（H-Milch）未開瓶可常溫；優格與起司需冷藏</td>
+            <td><strong>2/1–2/8 全程適用</strong><br>德瑞冬季室外溫度等同冰箱，琉森房間若無冰箱可裝袋置於窗外陰涼處。</td>
+          </tr>
+          <tr>
+            <td><strong>耐放根莖與葉菜</strong><br>（大白菜、高麗菜、洋蔥、紅蘿蔔、蘑菇）</td>
+            <td>常溫陰涼通風處（蘑菇需冷藏且最先吃）</td>
+            <td><strong>蘑菇 2/2 前吃；大白菜／高麗菜／紅蘿蔔可放至 2/8</strong><br>切勿購買易爛的菠菜或生菜葉。</td>
+          </tr>
+          <tr>
+            <td><strong>米、麵條、罐頭、乾貨、調味料</strong></td>
+            <td>常溫乾燥存放；醬油與香油瓶口用保鮮膜＋夾鏈袋雙重防漏</td>
+            <td><strong>數月至半年</strong><br>無保存壓力，可留至 2/7 最後一頓晚餐清倉。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🧳 行李空間檢討與打包策略（6人分配法）</span>
+        <span class="badge badge-red">關鍵空間控管</span>
+      </div>
+      <ul style="font-size:0.86rem; padding-left:18px; line-height:1.65;">
+        <li><strong>總體積估算：</strong>所有採買食材合計約 <strong>25～30 公升</strong>（約佔 1 個 24 吋行李箱的 60% 空間），但我們有 <strong>6 位成人（6 件大行李＋隨身背包）</strong>，若平均分散，每人僅需分攤約 4～5 公升（相當於 2 瓶大礦泉水的空間）。</li>
+        <li><strong>強烈建議攜帶「1個可折疊軟式保冷袋（約20L）」：</strong>去程平放塞入大行李箱不佔空間；1/30 採買後專門裝所有冷藏肉品、起司、火腿，1/31 搭火車時由年輕人提上車，不擠壓衣物。</li>
+        <li><strong>「吃掉即釋放空間」原則：</strong>採買物資會在 2/1 至 2/7 之間<strong>全部消耗完畢</strong>，2/8 前往策馬特、盧加諾與米蘭購物時，行李箱空間將完全清空釋放！</li>
+        <li><strong>絕對減容技巧：</strong>
+          <br>1. 吐司與餐包容易壓扁佔空間，建議買 3 條吐司即可，不夠的份量在琉森／因特拉肯 Coop 超市現買（瑞士麵包價格與德國差距不大，且新鮮）。
+          <br>2. 罐頭類（鮪魚、玉米）選「扁平圓罐」或「軟袋裝」，比玻璃罐輕巧且不怕摔破。
+          <br>3. 雞蛋易碎，在慕尼黑僅買 1 盒（10顆）裝硬殼盒放保冷袋最上層，因特拉肯若需補充再買。
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ==================== 分類 4：建議各餐的烹調方式 ==================== -->
+  <div id="tab4" class="section">
+    <div class="alert-box">
+      <strong>🍳 廚具設備對應：</strong><br>
+      • <strong>2/1–2/4 琉森飯店（不含早餐，無廚房）：</strong>善用飯店「電熱水壺」沖泡熱湯與燕麥，搭配免開火冷食早餐與保溫罐午餐。<br>
+      • <strong>2/4–2/8 因特拉肯公寓（Apartment Alpeglöggli，有完整廚房）：</strong>可使用爐具、湯鍋、平底鍋，每天早晚都能出熱食！
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🌅 8天早餐提案（2/1–2/8｜冷食為主・長輩好消化）</span>
+        <span class="badge badge-amber">每天 6 人份</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:25%">時段與地點</th>
+            <th style="width:75%">菜色組合與備餐方式</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2/1 – 2/4</strong><br>琉森飯店房間<br>（無廚房・熱水壺）</td>
+            <td>
+              • <strong>主食：</strong>全麥吐司夾煙燻鮭魚起司 / 火腿起司蛋沙拉（水煮蛋於 1/30 晚在慕尼黑或請飯店協助，或改夾鮪魚玉米醬）。<br>
+              • <strong>熱飲與暖胃：</strong>熱水壺沖泡「大燕麥片＋保久乳＋堅果果乾」或「即溶味噌海帶芽湯」，暖胃又適合60歲以上長輩。<br>
+              • <strong>水果：</strong>蘋果切片或柑橘每人 1 顆。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/5 – 2/8</strong><br>因特拉肯公寓<br>（有廚房爐具）</td>
+            <td>
+              • <strong>中式暖胃粥品：</strong>前晚白飯加水煮成「鮪魚玉米海苔粥」或「雞肉碎蔬菜粥」，撒上台灣/亞超肉鬆與白胡椒。<br>
+              • <strong>西式簡餐：</strong>煎荷包蛋＋德式豬肉香腸＋烤吐司配優格水果。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🏔️ 4天高山午餐提案（早餐時準備・保溫食器盛裝）</span>
+        <span class="badge badge-blue">雪地暖心便當</span>
+      </div>
+      <p style="font-size:0.84rem; color:#4b5563; margin-bottom:8px;">
+        高山景觀餐廳消費極高且多為冷三明治，自備<strong>保溫食物罐（燜燒罐）＋保溫瓶</strong>在雪地裡吃熱食最幸福！
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:28%">日期與高山景點</th>
+            <th style="width:72%">保溫食器菜色與準備法</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2/1（一）</strong><br>瑞吉山 Rigi Kulm<br>（琉森出發・無廚房）</td>
+            <td>
+              • <strong>保溫罐熱食：</strong>「即食拉麵／冬粉＋味噌湯包＋乾燥海帶芽＋鮪魚罐頭」，出發前注入滾水燜熟，上山剛好軟硬適中。<br>
+              • <strong>冷食配餐：</strong>煙燻火腿起司三明治＋堅果能量包。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/3（三）</strong><br>鐵力士山 Titlis<br>（琉森出發・無廚房）</td>
+            <td>
+              • <strong>保溫罐熱食：</strong>「沖泡式雞蓉玉米燕麥粥＋肉鬆＋脆瓜」，滾水燜 15 分鐘即成鹹粥，長輩極好入口。<br>
+              • <strong>隨身補給：</strong>小餐包夾鮪魚醬＋小番茄＋熱薑茶（保溫瓶）。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/5（五・除夕）</strong><br>少女峰 Jungfraujoch<br>（因特拉肯出發・有廚房）</td>
+            <td>
+              • <strong>保溫罐熱食：</strong>早上現煮「日式雞肉咖哩飯」或「香菇雞肉炊飯」，裝入預熱過的保溫罐，在歐洲之巔吃熱騰騰台日風味飯！<br>
+              • <strong>熱飲：</strong>保溫瓶裝熱烏龍茶或熱花草茶。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/6（六・初一）</strong><br>First 健行與雪地活動<br>（因特拉肯出發・有廚房）</td>
+            <td>
+              • <strong>保溫罐熱食：</strong>「大白菜豬肉粉絲湯」或「番茄雞蛋湯麵」，高湯滾煮後裝罐，雪地活動後喝熱湯最驅寒。<br>
+              • <strong>配餐：</strong>煎豬肉香腸＋水煮蛋＋蘋果。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>🍲 4天因特拉肯公寓晚餐提案（2/4 小年夜 ～ 2/7 初二）</span>
+        <span class="badge badge-green">少牛・一鍋到底省時料理</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26%">日期</th>
+            <th style="width:74%">三菜一湯 / 一鍋料理食譜（6人份）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2/4（四）小年夜</strong><br>琉森移動至因特拉肯</td>
+            <td>
+              <strong>【團圓日式雞肉咖哩飯 ＋ 味噌海帶豆腐湯】</strong><br>
+              • <strong>做法：</strong>洋蔥、紅蘿蔔、馬鈴薯切塊炒香，加入去骨雞腿肉塊煎至金黃，加水燉煮 15 分鐘後放入日式甜味咖哩塊融化，淋在白飯上；搭配味噌湯包煮熱湯。快速省力又應景！
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/5（五）除夕夜</strong><br>少女峰下山後</td>
+            <td>
+              <strong>【台式白菜獅子頭／豬肉丸子粉絲鍋 ＋ 香煎椒鹽雞腿排】</strong><br>
+              • <strong>做法：</strong>大白菜鋪底，加入雞湯塊、紅蘿蔔片、冬粉與豬肉香腸（切片）或豬梅花肉片煮成暖呼呼火鍋；另一鍋將去骨雞腿排皮朝下煎至酥脆，撒白胡椒粉與少許醬油提香。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/6（六）大年初一</strong><br>First 雪地活動後</td>
+            <td>
+              <strong>【洋蔥醬燒豬梅花肉片 ＋ 蒜炒高麗菜 ＋ 番茄蛋花湯】</strong><br>
+              • <strong>做法：</strong>洋蔥絲炒軟後下豬梅花肉片，以醬油、少許糖與白胡椒粉燒煮成「和風薑汁/醬燒豬肉蓋飯」；高麗菜清炒；番茄糊罐頭＋新鮮小番茄煮成酸甜開胃蛋花湯。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>2/7（日）大年初二</strong><br>伯恩／圖恩觀光後</td>
+            <td>
+              <strong>【清冰箱總動員：和風海鮮（鮪魚鮭魚）蘑菇義大利麵 ＋ 蔬菜濃湯】</strong><br>
+              • <strong>做法：</strong>將剩餘義大利麵煮熟，用橄欖油炒香洋蔥、蘑菇與剩餘蔬菜，拌入煙燻鮭魚碎或鮪魚罐頭、少許醬油與黑胡椒，成為東方風味和風義大利麵；剩餘根莖蔬菜煮成濃湯，<strong>完美清空所有食材，隔天輕鬆前往策馬特！</strong>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <button class="btn-reset" onclick="resetChecks()">重置勾選</button>
+  <button class="btn-home" onclick="goHome()">⬆️ 回到主選單</button>
+</div>
+
+<script>
+  const shoppingItems = [
+    // 1/28 常溫乾貨與早餐基礎 (Aldi / Lidl / dm)
+    { id: 'i1', day: 'day1', store: 'Aldi / Lidl', name: '全麥吐司（Vollkorntoast）', qty: '3 大條（每條約 500g）', note: '供琉森4天早餐，不易壓壞且較耐放' },
+    { id: 'i2', day: 'day1', store: 'Aldi / Lidl', name: '大燕麥片（Haferflocken）', qty: '2 包（每包 500g）', note: '早餐熱水沖泡＋牛奶，適合長輩腸胃' },
+    { id: 'i3', day: 'day1', store: 'Aldi / Lidl', name: '常溫保久乳（H-Milch 1.5%或3.5%）', qty: '4 瓶（每瓶 1L）', note: '未開瓶免冷藏，搭配燕麥片與咖啡' },
+    { id: 'i4', day: 'day1', store: 'Aldi / Lidl', name: '水煮鮪魚罐頭（Thunfisch im eigenen Saft）', qty: '6 罐', note: '夾吐司、煮粥、拌麵皆宜，扁罐好收納' },
+    { id: 'i5', day: 'day1', store: 'Aldi / Lidl', name: '甜玉米粒罐頭（Mais）', qty: '3 罐', note: '搭配鮪魚做早餐抹醬或煮玉米濃湯' },
+    { id: 'i6', day: 'day1', store: 'Aldi / Lidl', name: '無調味綜合堅果＆果乾（Studentenfutter）', qty: '4 包（每包 200g）', note: '高山健行隨時補充體力與健康油脂' },
+    { id: 'i7', day: 'day1', store: 'Aldi / Lidl', name: '義大利麵（Spaghetti 或 Penne）', qty: '2 包（每包 500g）', note: '2/7 晚餐清冰箱主食' },
+    { id: 'i8', day: 'day1', store: 'Aldi / Lidl', name: '小瓶橄欖油（Olivenöl）', qty: '1 瓶（250ml）', note: '公寓煎雞腿排、炒菜用' },
+    { id: 'i9', day: 'day1', store: 'Aldi / Lidl', name: '馬鈴薯（Kartoffeln）＆ 洋蔥（Zwiebeln）', qty: '馬鈴薯 1.5kg 袋裝 / 洋蔥 1kg 袋裝', note: '極耐放根莖類，咖哩與燉菜基底' },
+    { id: 'i10', day: 'day1', store: 'Aldi / Lidl', name: '紅蘿蔔（Karotten）', qty: '1 袋（1kg）', note: '耐放蔬菜，配色與增加湯頭甜味' },
+    { id: 'i11', day: 'day1', store: 'dm 藥妝', name: '夾鏈保鮮袋（Gefrierbeutel 1L & 3L）', qty: '各 1 盒', note: '分裝食材、防漏包裝、裝冰水保冷必備' },
+    { id: 'i12', day: 'day1', store: 'dm 藥妝', name: '薑茶包＆花草茶包（Ingwertee）', qty: '2 盒', note: '裝入保溫瓶上高山祛寒' },
+
+    // 1/29 亞洲超市 (Orient Shop / Go Asia)
+    { id: 'i13', day: 'day2', store: '亞洲超市', name: '壽司米或泰國香米', qty: '1 包（2kg 裝，約25碗飯）', note: '供應2/4–2/7晚餐白飯、便當飯及早餐煮粥' },
+    { id: 'i14', day: 'day2', store: '亞洲超市', name: '快煮拉麵／關廟麵（非油炸乾麵條）', qty: '2 袋（約 12 球）', note: '高山保溫罐熱湯麵、早餐湯麵' },
+    { id: 'i15', day: 'day2', store: '亞洲超市', name: '綠豆冬粉（龍口粉絲類）', qty: '2 包（約 8–10 把）', note: '體積輕巧，滾水燜5分鐘即熟，適合高山保溫罐' },
+    { id: 'i16', day: 'day2', store: '亞洲超市', name: '日式咖哩塊（甜味／甘口）', qty: '2 盒（每盒約 200g）', note: '小年夜6人份咖哩一鍋搞定，長輩接受度高' },
+    { id: 'i17', day: 'day2', store: '亞洲超市', name: '小瓶裝醬油 ＋ 小瓶香油', qty: '醬油 150–250ml 1瓶 / 香油 100ml 1瓶', note: '東方料理靈魂，務必用夾鏈袋雙層密封' },
+    { id: 'i18', day: 'day2', store: '亞洲超市', name: '白胡椒粉 ＋ 雞湯塊（或柴魚高湯包）', qty: '各 1 罐 / 1 盒', note: '煮湯、炒菜提鮮，免帶一堆瓶罐' },
+    { id: 'i19', day: 'day2', store: '亞洲超市', name: '即溶味噌湯包（含海帶芽、豆腐）', qty: '3 袋（共 24–30 小包）', note: '琉森飯店熱水壺一沖即飲，高山午餐也能配' },
+    { id: 'i20', day: 'day2', store: '亞洲超市', name: '豬肉鬆（或魚鬆，避開牛肉鬆）', qty: '1–2 罐（真空或密封罐）', note: '配稀飯、夾吐司，長輩最愛的熟悉家鄉味' },
+    { id: 'i21', day: 'day2', store: '亞洲超市', name: '脆瓜／麵筋／榨菜罐頭', qty: '3 罐（易開罐）', note: '早餐清粥小菜良伴' },
+
+    // 1/30 晚間採買冷藏生鮮 (REWE / EDEKA)
+    { id: 'i22', day: 'day3', store: 'REWE / EDEKA', name: '去骨雞腿排（Hähnchenschenkel o. Knochen）', qty: '2 盒真空包（合計約 1.5kg，約 10–12 塊）', note: '1盒煮咖哩、1盒香煎雞腿排，肉質嫩適合長輩' },
+    { id: 'i23', day: 'day3', store: 'REWE / EDEKA', name: '豬梅花肉片或豬里肌（Schweinenacken）', qty: '2 盒真空包（合計約 1.2kg）', note: '替代牛肉！用於洋蔥醬燒豬肉與白菜火鍋' },
+    { id: 'i24', day: 'day3', store: 'REWE / EDEKA', name: '德式豬肉香腸（Bratwurst / Wiener，確認無牛）', qty: '2 包真空裝（共 10–12 條）', note: '煎烤或煮火鍋皆可，選標示 100% Schweinefleisch' },
+    { id: 'i25', day: 'day3', store: 'REWE / EDEKA', name: '煙燻鮭魚切片（Räucherlachs）', qty: '4 包真空裝（每包 200g）', note: '2/1–2/3 早餐夾吐司、2/7 拌義大利麵' },
+    { id: 'i26', day: 'day3', store: 'REWE / EDEKA', name: '熟火腿片（Kochschinken）＆ 煙燻火雞胸片', qty: '各 3 包真空裝', note: '冷食早餐三明治主力蛋白質（避開牛肉火腿）' },
+    { id: 'i27', day: 'day3', store: 'REWE / EDEKA', name: '切片起司（Gouda 或 Emmentaler）', qty: '3 包（每包約 200g）', note: '早餐夾吐司補充鈣質' },
+    { id: 'i28', day: 'day3', store: 'REWE / EDEKA', name: '原味優格（Naturjoghurt）', qty: '2 大桶（每桶 500g）或 12 小杯', note: '早餐搭配水果與堅果' },
+    { id: 'i29', day: 'day3', store: 'REWE / EDEKA', name: '大白菜（Chinakohl）＆ 高麗菜（Weißkohl）', qty: '各 1 顆', note: '冬季極耐放葉菜，煮火鍋、清炒皆宜' },
+    { id: 'i30', day: 'day3', store: 'REWE / EDEKA', name: '新鮮蘑菇（Champignons）＆ 小番茄', qty: '蘑菇 1 盒（400g）/ 小番茄 2 盒', note: '蘑菇優先於 2/4–2/5 食用；小番茄可當水果' },
+    { id: 'i31', day: 'day3', store: 'REWE / EDEKA', name: '耐放水果：蘋果 ＆ 無籽柑橘（Mandarinen）', qty: '蘋果 12 顆 / 柑橘 1 網袋（約 1.5kg）', note: '耐碰撞、免削皮（柑橘）最適合帶上高山' },
+    { id: 'i32', day: 'day3', store: 'REWE / EDEKA', name: '新鮮雞蛋（Eier，硬紙盒裝）', qty: '1 盒（10 顆）', note: '放保冷袋最上層防壓，不夠到因特拉肯再補' }
+  ];
+
+  let checkedState = JSON.parse(localStorage.getItem('munich_shop_2027') || '{}');
+  let currentFilter = 'all';
+
+  function renderList() {
+    const container = document.getElementById('shopping-list-container');
+    const filtered = currentFilter === 'all' 
+      ? shoppingItems 
+      : shoppingItems.filter(item => item.day === currentFilter);
+
+    container.innerHTML = filtered.map(item => {
+      const isChecked = !!checkedState[item.id];
+      const dayBadge = item.day === 'day1' 
+        ? '<span class="badge badge-blue">1/28 買</span>' 
+        : item.day === 'day2' 
+        ? '<span class="badge badge-amber">1/29 買</span>' 
+        : '<span class="badge badge-red">1/30 晚買</span>';
+
+      return `
+        <div class="item-row ${isChecked ? 'checked' : ''}" id="row-${item.id}">
+          <input type="checkbox" class="item-checkbox" ${isChecked ? 'checked' : ''} onchange="toggleItem('${item.id}')">
+          <div class="item-info" onclick="toggleItem('${item.id}')" style="cursor:pointer;">
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta"><strong>份量：</strong>${item.qty}</div>
+            <div class="item-meta">${item.note}</div>
+            <div class="item-tags">
+              ${dayBadge}
+              <span class="badge badge-green">${item.store}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    updateProgress();
+  }
+
+  function toggleItem(id) {
+    checkedState[id] = !checkedState[id];
+    localStorage.setItem('munich_shop_2027', JSON.stringify(checkedState));
+    renderList();
+  }
+
+  function filterItems(day, btn) {
+    currentFilter = day;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  }
+
+  function updateProgress() {
+    const total = shoppingItems.length;
+    const done = shoppingItems.filter(i => checkedState[i.id]).length;
+    const pct = Math.round((done / total) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = `已採購：${done} / ${total} 項 (${pct}%)`;
+  }
+
+  function resetChecks() {
+    if (confirm('確定要清除所有已勾選的採購紀錄嗎？')) {
+      checkedState = {};
+      localStorage.removeItem('munich_shop_2027');
+      renderList();
+    }
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goHome() {
+    const firstTab = document.querySelector('.nav-tab');
+    switchTab('tab1', firstTab);
+  }
+
+  renderList();
+</script>
+</body>
+</html>
